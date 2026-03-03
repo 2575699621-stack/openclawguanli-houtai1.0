@@ -1,0 +1,30 @@
+{
+  "name": "openclaw-admin",
+  "version": "0.1.0",
+  "description": "OpenClaw 远程诊断管理端",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "nodemon src/index.js",
+    "init-db": "node src/database/init.js"
+  },
+  "keywords": [
+    "openclaw",
+    "admin",
+    "discord",
+    "ssh"
+  ],
+  "author": "QuanZK",
+  "license": "MIT",
+  "dependencies": {
+    "discord.js": "^14.14.1",
+    "dotenv": "^16.3.1",
+    "express": "^5.2.1",
+    "sql.js": "^1.10.3",
+    "ssh2": "^1.15.0",
+    "tail": "^2.2.6"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.2"
+  }
+}

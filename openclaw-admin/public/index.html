@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OpenClaw 管理端</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    header {
+      background: white;
+      padding: 20px 30px;
+      border-radius: 12px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      color: #667eea;
+      font-size: 28px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+
+    .stat-card {
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+
+    .stat-card h3 {
+      color: #666;
+      font-size: 14px;
+      margin-bottom: 10px;
+    }
+
+    .stat-card .value {
+      font-size: 32px;
+      font-weight: bold;
+      color: #667eea;
+    }
+
+    .students-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+      gap: 15px;
+    }
+
+    .student-card {
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+      transition: transform 0.2s;
+    }
+
+    .student-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+    }
+
+    .student-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+    }
+
+    .student-id {
+      font-size: 18px;
+      font-weight: bold;
+      color: #333;
+    }
+
+    .status-badge {
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    .status-online {
+      background: #10b981;
+      color: white;
+    }
+
+    .status-offline {
+      background: #6b7280;
+      color: white;
+    }
+
+    .student-info {
+      color: #666;
+      font-size: 14px;
+      line-height: 1.8;
+    }
+
+    .student-info div {
+      display: flex;
+      justify-content: space-between;
+      padding: 4px 0;
+    }
+
+    .student-info div span:first-child {
+      color: #6b7280;
+      font-weight: 500;
+      min-width: 100px;
+    }
+
+    .student-info div span:last-child {
+      color: #111827;
+      text-align: right;
+      flex: 1;
+      word-break: break-all;
+    }
+
+    .info-section {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid #e5e7eb;
+    }
+
+    .info-section-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: #667eea;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .student-actions {
+      margin-top: 15px;
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: all 0.2s;
+    }
+
+    .btn-primary {
+      background: #667eea;
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: #5568d3;
+    }
+
+    .btn-secondary {
+      background: #e5e7eb;
+      color: #374151;
+    }
+
+    .btn-secondary:hover {
+      background: #d1d5db;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.5);
+      z-index: 1000;
+    }
+
+    .modal-content {
+      background: white;
+      max-width: 600px;
+      margin: 50px auto;
+      padding: 30px;
+      border-radius: 12px;
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .close {
+      font-size: 28px;
+      cursor: pointer;
+      color: #999;
+    }
+
+    .close:hover {
+      color: #333;
+    }
+
+    input, textarea {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 14px;
+      margin-bottom: 15px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 5px;
+      color: #374151;
+      font-weight: 500;
+      font-size: 14px;
+    }
+
+    textarea {
+      min-height: 100px;
+      font-family: monospace;
+    }
+
+    .output {
+      background: #1e293b;
+      color: #e2e8f0;
+      padding: 15px;
+      border-radius: 6px;
+      font-family: monospace;
+      font-size: 13px;
+      white-space: pre-wrap;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h1>🦞 OpenClaw 管理端</h1>
+        <div style="display: flex; gap: 10px;">
+          <button class="btn btn-secondary" onclick="openPendingModal()" style="width: auto; padding: 10px 20px; position: relative;">
+            🔔 待审批
+            <span id="pendingBadge" style="display: none; position: absolute; top: -5px; right: -5px; background: #ef4444; color: white; border-radius: 50%; width: 20px; height: 20px; font-size: 12px; line-height: 20px;">0</span>
+          </button>
+          <button class="btn btn-primary" onclick="openAddDeviceModal()" style="width: auto; padding: 10px 20px;">
+            ➕ 添加设备
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="stats">
+      <div class="stat-card">
+        <h3>在线学员</h3>
+        <div class="value" id="onlineCount">0</div>
+      </div>
+      <div class="stat-card">
+        <h3>离线学员</h3>
+        <div class="value" id="offlineCount">0</div>
+      </div>
+      <div class="stat-card">
+        <h3>总学员数</h3>
+        <div class="value" id="totalCount">0</div>
+      </div>
+    </div>
+
+    <div class="students-grid" id="studentsGrid"></div>
+  </div>
+
+  <!-- 一键修复模态框 -->
+  <div id="chatModal" class="modal">
+    <div class="modal-content" style="max-width: 800px; height: 80vh; display: flex; flex-direction: column;">
+      <div class="modal-header">
+        <h2>🔧 一键修复 - <span id="chatStudentId"></span></h2>
+        <span class="close" onclick="closeModal()">&times;</span>
+      </div>
+      
+      <div class="diagnose-container">
+        <div class="diagnose-info">
+          <h3>检查清单</h3>
+          <div class="check-list">
+            <div class="check-item">✅ OpenClaw 安装检查</div>
+            <div class="check-item">✅ OpenClaw 版本检查</div>
+            <div class="check-item">✅ 网关状态检查</div>
+            <div class="check-item">✅ 模型配置检查</div>
+            <div class="check-item">✅ API Key 检查</div>
+            <div class="check-item">✅ Node.js 版本检查</div>
+            <div class="check-item">✅ 磁盘空间检查</div>
+            <div class="check-item">✅ 网络连接检查</div>
+            <div class="check-item">✅ 权限检查</div>
+            <div class="check-item">✅ 日志检查</div>
+          </div>
+          
+          <h3 style="margin-top: 20px;">自动修复能力</h3>
+          <div class="check-list">
+            <div class="check-item">✅ 自动更新 OpenClaw 版本</div>
+            <div class="check-item">✅ 自动启动网关</div>
+            <div class="check-item">✅ 自动设置默认模型</div>
+            <div class="check-item">✅ 自动清理临时文件</div>
+            <div class="check-item">✅ 自动创建/修复目录权限</div>
+            <div class="check-item">✅ 自动清理错误日志</div>
+          </div>
+        </div>
+        
+        <div class="diagnose-result" id="diagnoseResult">
+          <div style="text-align: center; padding: 40px; color: #999;">
+            点击下方按钮开始诊断
+          </div>
+        </div>
+        
+        <div class="diagnose-actions">
+          <button class="btn btn-primary" onclick="startDiagnose()" id="diagnoseBtn" style="width: 100%; padding: 15px; font-size: 16px;">
+            🔧 开始一键修复
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 添加设备模态框 -->
+  <div id="addDeviceModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>➕ 添加设备</h2>
+        <span class="close" onclick="closeModal()">&times;</span>
+      </div>
+      <div>
+        <label>学员 ID *</label>
+        <input type="text" id="newStudentId" placeholder="例如: student-001" required>
+        
+        <label>姓名</label>
+        <input type="text" id="newStudentName" placeholder="例如: 张三">
+        
+        <label>IP 地址</label>
+        <input type="text" id="newStudentIp" placeholder="例如: 192.168.1.100">
+        
+        <label>用户名</label>
+        <input type="text" id="newStudentUsername" placeholder="例如: zhangsan">
+        
+        <label>SSH 端口</label>
+        <input type="number" id="newStudentSshPort" placeholder="默认: 22" value="22">
+        
+        <label>系统信息</label>
+        <input type="text" id="newStudentSystem" placeholder="例如: Windows 11 Pro">
+        
+        <button class="btn btn-primary" onclick="addDevice()">添加</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 编辑备注模态框 -->
+  <div id="editModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>✏️ 编辑备注</h2>
+        <span class="close" onclick="closeModal()">&times;</span>
+      </div>
+      <div>
+        <label>学员 ID</label>
+        <input type="text" id="editStudentId" disabled>
+        
+        <label>姓名/备注</label>
+        <input type="text" id="editStudentName" placeholder="输入姓名或备注">
+        
+        <button class="btn btn-primary" onclick="saveEdit()">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 待审批模态框 -->
+  <div id="pendingModal" class="modal">
+    <div class="modal-content" style="max-width: 700px;">
+      <div class="modal-header">
+        <h2>🔔 待审批设备</h2>
+        <span class="close" onclick="closeModal()">&times;</span>
+      </div>
+      <div id="pendingList" style="max-height: 500px; overflow-y: auto;">
+        <div style="text-align: center; padding: 40px; color: #999;">加载中...</div>
+      </div>
+    </div>
+  </div>
+
+  <style>
+    .diagnose-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .diagnose-info {
+      padding: 20px;
+      background: #f9fafb;
+      border-radius: 8px;
+      margin-bottom: 15px;
+    }
+
+    .diagnose-info h3 {
+      color: #374151;
+      font-size: 16px;
+      margin-bottom: 10px;
+    }
+
+    .check-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .check-item {
+      font-size: 14px;
+      color: #6b7280;
+      padding: 8px;
+      background: white;
+      border-radius: 6px;
+    }
+
+    .diagnose-result {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      background: white;
+      border: 2px dashed #e5e7eb;
+      border-radius: 8px;
+      margin-bottom: 15px;
+    }
+
+    .diagnose-actions {
+      padding: 0;
+    }
+
+    .result-item {
+      padding: 15px;
+      margin-bottom: 10px;
+      border-radius: 8px;
+      border-left: 4px solid #e5e7eb;
+    }
+
+    .result-item.passed {
+      background: #f0fdf4;
+      border-left-color: #10b981;
+    }
+
+    .result-item.failed {
+      background: #fef2f2;
+      border-left-color: #ef4444;
+    }
+
+    .result-item.fixed {
+      background: #eff6ff;
+      border-left-color: #3b82f6;
+    }
+
+    .result-item-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .result-item-title {
+      font-weight: 600;
+      color: #374151;
+    }
+
+    .result-item-status {
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-weight: 500;
+    }
+
+    .status-passed {
+      background: #10b981;
+      color: white;
+    }
+
+    .status-failed {
+      background: #ef4444;
+      color: white;
+    }
+
+    .status-fixed {
+      background: #3b82f6;
+      color: white;
+    }
+
+    .result-item-message {
+      font-size: 14px;
+      color: #6b7280;
+      line-height: 1.6;
+    }
+
+    .result-summary {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 20px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+    }
+
+    .result-summary h3 {
+      margin-bottom: 15px;
+      font-size: 18px;
+    }
+
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 15px;
+    }
+
+    .summary-stat {
+      text-align: center;
+    }
+
+    .summary-stat-value {
+      font-size: 32px;
+      font-weight: bold;
+      margin-bottom: 5px;
+    }
+
+    .summary-stat-label {
+      font-size: 12px;
+      opacity: 0.9;
+    }
+
+    .chat-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      background: #f9fafb;
+      border-radius: 8px;
+      margin-bottom: 15px;
+    }
+
+    .chat-message {
+      margin-bottom: 15px;
+      display: flex;
+      gap: 10px;
+    }
+
+    .chat-message.user {
+      flex-direction: row-reverse;
+    }
+
+    .chat-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #667eea;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      flex-shrink: 0;
+    }
+
+    .chat-message.user .chat-avatar {
+      background: #10b981;
+    }
+
+    .chat-bubble {
+      max-width: 70%;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: white;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+    }
+
+    .chat-message.user .chat-bubble {
+      background: #667eea;
+      color: white;
+    }
+
+    .chat-bubble .timestamp {
+      font-size: 11px;
+      opacity: 0.6;
+      margin-top: 5px;
+    }
+
+    .chat-bubble .command-output {
+      background: #1e293b;
+      color: #e2e8f0;
+      padding: 10px;
+      border-radius: 6px;
+      font-family: monospace;
+      font-size: 12px;
+      margin-top: 8px;
+      white-space: pre-wrap;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+
+    .chat-input-area {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+    }
+
+    .chat-input-area textarea {
+      flex: 1;
+      resize: none;
+      margin-bottom: 0;
+    }
+
+    .chat-input-area button {
+      margin-bottom: 0;
+    }
+
+    .typing-indicator {
+      display: flex;
+      gap: 4px;
+      padding: 10px;
+    }
+
+    .typing-indicator span {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #667eea;
+      animation: typing 1.4s infinite;
+    }
+
+    .typing-indicator span:nth-child(2) {
+      animation-delay: 0.2s;
+    }
+
+    .typing-indicator span:nth-child(3) {
+      animation-delay: 0.4s;
+    }
+
+    @keyframes typing {
+      0%, 60%, 100% { transform: translateY(0); }
+      30% { transform: translateY(-10px); }
+    }
+  </style>
+
+  <script src="app.js"></script>
+</body>
+</html>
