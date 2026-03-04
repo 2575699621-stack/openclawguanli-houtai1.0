@@ -46,11 +46,28 @@ async function initDatabase() {
       gpu TEXT,
       memory TEXT,
       storage TEXT,
+      vnc_password TEXT,
       last_seen DATETIME,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )
   `);
+
+  // 迁移：添加 vnc_password 字段
+  try {
+    db.run(`ALTER TABLE students ADD COLUMN vnc_password TEXT`);
+    console.log('✅ 添加 vnc_password 字段');
+  } catch (e) {
+    // 字段已存在，忽略
+  }
+
+  // 迁移：添加 ssh_password 字段
+  try {
+    db.run(`ALTER TABLE students ADD COLUMN ssh_password TEXT`);
+    console.log('✅ 添加 ssh_password 字段');
+  } catch (e) {
+    // 字段已存在，忽略
+  }
 
   // 创建命令历史表
   db.run(`

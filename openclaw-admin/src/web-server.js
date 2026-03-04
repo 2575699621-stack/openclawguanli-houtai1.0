@@ -59,14 +59,31 @@ app.post('/api/students', (req, res) => {
 // API: 更新学员信息
 app.put('/api/students/:id', (req, res) => {
   const studentId = req.params.id;
-  const { name } = req.body;
+  const { name, model, cpu, gpu, memory, storage, openclaw_version, system, vnc_password, ssh_password } = req.body;
 
   try {
-    run(`
-      UPDATE students
-      SET name = ?, updated_at = datetime('now')
-      WHERE student_id = ?
-    `, [name, studentId]);
+    // 构建动态更新
+    const fields = [];
+    const values = [];
+    if (name !== undefined) { fields.push('name = ?'); values.push(name); }
+    if (model !== undefined) { fields.push('model = ?'); values.push(model); }
+    if (cpu !== undefined) { fields.push('cpu = ?'); values.push(cpu); }
+    if (gpu !== undefined) { fields.push('gpu = ?'); values.push(gpu); }
+    if (memory !== undefined) { fields.push('memory = ?'); values.push(memory); }
+    if (storage !== undefined) { fields.push('storage = ?'); values.push(storage); }
+    if (openclaw_version !== undefined) { fields.push('openclaw_version = ?'); values.push(openclaw_version); }
+    if (system !== undefined) { fields.push('system = ?'); values.push(system); }
+    if (vnc_password !== undefined) { fields.push('vnc_password = ?'); values.push(vnc_password); }
+    if (ssh_password !== undefined) { fields.push('ssh_password = ?'); values.push(ssh_password); }
+    
+    if (fields.length === 0) {
+      return res.json({ success: false, error: 'No fields to update' });
+    }
+
+    fields.push("updated_at = datetime('now')");
+    values.push(studentId);
+
+    run(`UPDATE students SET ${fields.join(', ')} WHERE student_id = ?`, values);
 
     res.json({ success: true });
   } catch (error) {
@@ -162,115 +179,6 @@ app.post('/api/student-offline', (req, res) => {
     res.json({ success: true });
   } catch (error) {
     console.error('❌ 更新状态失败:', error);
-    res.json({ success: false, error: error.message });
-  }
-});
-
-// API: 检查学员状态
-app.post('/api/check-student-status', (req, res) => {
-  const { student_id } = req.body;
-  
-  try {
-    // 检查是否在学员列表中（已批准）
-    const student = get(`SELECT * FROM students WHERE student_id = ?`, [student_id]);
-    if (student) {
-      return res.json({ approved: true, pending: false, status: student.status });
-    }
-    
-    // 检查是否在待审批列表中
-    const pending = get(`SELECT * FROM pending_approvals WHERE student_id = ? AND status = 'pending'`, [student_id]);
-    if (pending) {
-      return res.json({ approved: false, pending: true });
-    }
-    
-    // 未申请
-    res.json({ approved: false, pending: false });
-  } catch (error) {
-    res.json({ approved: false, pending: false, error: error.message });
-  }
-});
-
-// API: 学员申请连接
-app.post('/api/request-connection', (req, res) => {
-  const { student_id, name, ip, username, ssh_port, system, openclaw_version, openclawVersion, model, cpu, gpu, memory, storage } = req.body;
-
-  console.log('📥 收到连接申请:', { student_id, ip, username, system, model, cpu });
-
-  try {
-    // 检查是否已经是学员
-    const existing = get(`SELECT * FROM students WHERE student_id = ?`, [student_id]);
-    if (existing) {
-      console.log('⚠️ 设备已接入');
-      return res.json({ success: false, error: '该设备已接入' });
-    }
-
-    // 检查是否已经在待审批列表
-    const pendingExist = get(`SELECT * FROM pending_approvals WHERE student_id = ?`, [student_id]);
-    if (pendingExist) {
-      console.log('⚠️ 申请已存在');
-      return res.json({ success: true, message: '申请已提交，等待审批' });
-    }
-
-    // 兼容两种字段名
-    const finalOpenclawVersion = openclaw_version || openclawVersion || 'unknown';
-    const finalName = name || username || 'unknown';
-
-    // 添加到待审批列表（包含硬件信息）
-    run(`
-      INSERT INTO pending_approvals (student_id, name, ip, username, ssh_port, system, openclaw_version, model, cpu, gpu, memory, storage)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `, [student_id, finalName, ip, username, ssh_port || 22, system, finalOpenclawVersion, model || '', cpu || '', gpu || '', memory || '', storage || '']);
-
-    console.log('✅ 申请已添加到待审批列表');
-    res.json({ success: true, message: '申请已提交，等待管理员审批' });
-  } catch (error) {
-    console.error('❌ 处理申请失败:', error);
-    res.json({ success: false, error: error.message });
-  }
-});
-
-// API: 审批连接申请
-app.post('/api/approve-connection/:id', (req, res) => {
-  const approvalId = req.params.id;
-  const { action } = req.body; // 'approve' or 'reject'
-
-  try {
-    const approval = get(`SELECT * FROM pending_approvals WHERE id = ?`, [approvalId]);
-    
-    if (!approval) {
-      return res.json({ success: false, error: '申请不存在' });
-    }
-
-    if (action === 'approve') {
-      // 添加到学员列表（包含硬件信息）
-      run(`
-        INSERT INTO students (student_id, name, ip, username, ssh_port, system, openclaw_version, model, cpu, gpu, memory, storage, status)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'offline')
-      `, [
-        approval.student_id,
-        approval.name,
-        approval.ip,
-        approval.username,
-        approval.ssh_port,
-        approval.system,
-        approval.openclaw_version,
-        approval.model || '',
-        approval.cpu || '',
-        approval.gpu || '',
-        approval.memory || '',
-        approval.storage || ''
-      ]);
-
-      // 删除待审批记录
-      run(`DELETE FROM pending_approvals WHERE id = ?`, [approvalId]);
-
-      res.json({ success: true, message: '已同意连接' });
-    } else {
-      // 拒绝 - 删除待审批记录
-      run(`DELETE FROM pending_approvals WHERE id = ?`, [approvalId]);
-      res.json({ success: true, message: '已拒绝连接' });
-    }
-  } catch (error) {
     res.json({ success: false, error: error.message });
   }
 });
@@ -374,24 +282,20 @@ app.post('/api/diagnose', async (req, res) => {
     return res.status(400).json({ error: '学员不在线或 IP 地址未知' });
   }
 
-  const fs = require('fs');
-  const privateKeyPath = process.env.SSH_PRIVATE_KEY || 'C:\\Users\\4\\.ssh\\openclaw_rsa';
-  let privateKey = null;
-  
   try {
-    if (fs.existsSync(privateKeyPath)) {
-      privateKey = fs.readFileSync(privateKeyPath, 'utf8');
-    }
-  } catch (e) {
-    console.error('读取私钥失败:', e.message);
-  }
+    // 检测操作系统类型，构建命令前缀
+    const isMac = (student.system || '').toLowerCase().includes('mac');
+    const isWindows = (student.system || '').toLowerCase().includes('windows');
+    const cmdPrefix = isMac ? 'export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.nvm/versions/node/$(ls $HOME/.nvm/versions/node/ 2>/dev/null | tail -1)/bin:$PATH" 2>/dev/null; ' : '';
 
-  try {
     const report = await diagnostics.diagnose({
       host: student.ip,
       port: student.ssh_port || 22,
       username: student.username || 'root',
-      privateKey: privateKey
+      password: student.ssh_password || null,
+      cmdPrefix: cmdPrefix,
+      isMac: isMac,
+      isWindows: isWindows
     });
 
     // 保存诊断报告到数据库
@@ -726,6 +630,49 @@ app.post('/api/openclaw-chat', async (req, res) => {
       reply: errorReply
     });
   }
+});
+
+// === VNC 远程桌面支持 ===
+const VNCProxy = require('./services/vnc-proxy');
+const vncProxy = new VNCProxy();
+
+// API: 启动 VNC 远程桌面
+app.post('/api/vnc/start', (req, res) => {
+  const { student_id } = req.body;
+  
+  const student = get(`SELECT * FROM students WHERE student_id = ?`, [student_id]);
+  if (!student) {
+    return res.json({ success: false, error: '学员不存在' });
+  }
+  if (!student.ip) {
+    return res.json({ success: false, error: '学员 IP 未知' });
+  }
+
+  const vncPort = 5900;
+  console.log(`🖥️ 启动 VNC 代理: ${student.ip}:${vncPort}`);
+
+  const result = vncProxy.start(student_id, student.ip, vncPort);
+  
+  if (result.success) {
+    // 用请求中的 hostname 而不是 localhost，确保其他机器能访问
+    const host = req.headers.host ? req.headers.host.split(':')[0] : req.hostname;
+    // 自动带上VNC密码，免输入
+    const passwordParam = student.vnc_password ? `&password=${encodeURIComponent(student.vnc_password)}` : '';
+    res.json({ 
+      success: true, 
+      wsPort: result.port,
+      url: `http://${host}:${result.port}/vnc.html?autoconnect=true&path=websockify&resize=scale&cursor=true&view_only=false&shared=true${passwordParam}`
+    });
+  } else {
+    res.json({ success: false, error: '启动代理失败' });
+  }
+});
+
+// API: 停止 VNC 代理
+app.post('/api/vnc/stop', (req, res) => {
+  const { student_id } = req.body;
+  vncProxy.stop(student_id);
+  res.json({ success: true });
 });
 
 function startWebServer() {

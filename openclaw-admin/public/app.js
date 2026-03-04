@@ -42,61 +42,39 @@ function createStudentCard(student) {
     <div><span>OpenClaw</span><span>${student.openclaw_version || 'N/A'}</span></div>
   `;
 
-  // 硬件信息（如果有）
-  let hardwareInfo = '';
-  if (student.model || student.cpu || student.gpu || student.memory || student.storage) {
-    hardwareInfo = '<div class="info-section"><div class="info-section-title">硬件配置</div>';
-    
-    if (student.model) {
-      hardwareInfo += `<div><span>型号</span><span>${student.model}</span></div>`;
-    }
-    if (student.cpu) {
-      hardwareInfo += `<div><span>处理器</span><span>${student.cpu}</span></div>`;
-    }
-    if (student.gpu) {
-      hardwareInfo += `<div><span>显卡</span><span>${student.gpu}</span></div>`;
-    }
-    if (student.memory) {
-      hardwareInfo += `<div><span>内存</span><span>${student.memory}</span></div>`;
-    }
-    if (student.storage) {
-      hardwareInfo += `<div><span>存储</span><span>${student.storage}</span></div>`;
-    }
-    
-    hardwareInfo += '</div>';
-  }
-
-  // 连接信息
+  // 硬件配置
   let connectionInfo = `
     <div class="info-section">
-      <div class="info-section-title">连接信息</div>
-      <div><span>SSH 端口</span><span>${student.ssh_port || 22}</span></div>
-      <div><span>frp 端口</span><span>${student.frp_port || 'N/A'}</span></div>
-      <div><span>最后在线</span><span>${student.last_seen || 'N/A'}</span></div>
+      <div class="info-section-title">硬件配置</div>
+      <div><span>设备</span><span>${student.model || 'N/A'}</span></div>
+      <div><span>处理器</span><span>${student.cpu || 'N/A'}</span></div>
+      <div><span>显卡</span><span>${student.gpu || 'N/A'}</span></div>
+      <div><span>内存</span><span>${student.memory || 'N/A'}</span></div>
+      <div><span>存储</span><span>${student.storage || 'N/A'}</span></div>
     </div>
   `;
 
   card.innerHTML = `
     <div class="student-header">
       <div class="student-id">${student.student_id}</div>
-      <span class="status-badge ${statusClass}">${statusText}</span>
+      <div class="header-right">
+        <button class="btn-icon" onclick="openEditModal('${student.student_id}', '${student.name || ''}')" title="编辑">✏️</button>
+        <button class="btn-icon btn-icon-danger" onclick="deleteDevice('${student.student_id}')" title="删除">🗑️</button>
+        <span class="status-badge ${statusClass}">${statusText}</span>
+      </div>
     </div>
     <div class="student-info">
       ${basicInfo}
-      ${hardwareInfo}
       ${connectionInfo}
     </div>
     <div class="student-actions">
       <button class="btn btn-primary" onclick="openDiagnoseModal('${student.student_id}')" 
         ${student.status !== 'online' ? 'disabled' : ''}>
-        🔧 一键修复
+        一键修复
       </button>
-      <button class="btn btn-secondary" onclick="openEditModal('${student.student_id}', '${student.name || ''}')">
-        ✏️ 编辑
-      </button>
-      <button class="btn btn-secondary" onclick="deleteDevice('${student.student_id}')" 
-        style="background: #ef4444; color: white;">
-        🗑️ 删除
+      <button class="btn btn-secondary" onclick="openRemoteDesktop('${student.student_id}')"
+        ${student.status !== 'online' ? 'disabled' : ''} style="background: #10b981; color: white;">
+        远程桌面
       </button>
     </div>
   `;
@@ -211,95 +189,6 @@ function closeModal() {
   document.getElementById('chatModal').style.display = 'none';
   document.getElementById('addDeviceModal').style.display = 'none';
   document.getElementById('editModal').style.display = 'none';
-  document.getElementById('pendingModal').style.display = 'none';
-}
-
-// 检查待审批数量
-async function checkPendingApprovals() {
-  try {
-    const response = await fetch('/api/pending-approvals');
-    const pending = await response.json();
-    
-    const badge = document.getElementById('pendingBadge');
-    if (pending.length > 0) {
-      badge.textContent = pending.length;
-      badge.style.display = 'block';
-    } else {
-      badge.style.display = 'none';
-    }
-  } catch (error) {
-    console.error('检查待审批失败:', error);
-  }
-}
-
-// 打开待审批模态框
-async function openPendingModal() {
-  document.getElementById('pendingModal').style.display = 'block';
-  
-  const listDiv = document.getElementById('pendingList');
-  listDiv.innerHTML = '<div style="text-align: center; padding: 20px; color: #999;">加载中...</div>';
-
-  try {
-    const response = await fetch('/api/pending-approvals');
-    const pending = await response.json();
-
-    if (pending.length === 0) {
-      listDiv.innerHTML = '<div style="text-align: center; padding: 40px; color: #999;">暂无待审批设备</div>';
-      return;
-    }
-
-    listDiv.innerHTML = pending.map(item => `
-      <div style="background: #f9fafb; padding: 20px; border-radius: 8px; margin-bottom: 15px;">
-        <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 15px;">
-          <div>
-            <div style="font-size: 18px; font-weight: bold; color: #111827; margin-bottom: 10px;">
-              ${item.student_id}
-            </div>
-            <div style="font-size: 14px; color: #6b7280; line-height: 1.6;">
-              <div>IP: ${item.ip || 'N/A'}</div>
-              <div>用户名: ${item.username || 'N/A'}</div>
-              <div>系统: ${item.system || 'N/A'}</div>
-              <div>申请时间: ${item.created_at}</div>
-            </div>
-          </div>
-        </div>
-        <div style="display: flex; gap: 10px;">
-          <button class="btn btn-primary" onclick="approveConnection(${item.id}, 'approve')" style="flex: 1;">
-            ✅ 同意
-          </button>
-          <button class="btn btn-secondary" onclick="approveConnection(${item.id}, 'reject')" style="flex: 1; background: #ef4444; color: white;">
-            ❌ 拒绝
-          </button>
-        </div>
-      </div>
-    `).join('');
-  } catch (error) {
-    listDiv.innerHTML = '<div style="text-align: center; padding: 40px; color: #f87171;">加载失败</div>';
-  }
-}
-
-// 审批连接申请
-async function approveConnection(id, action) {
-  try {
-    const response = await fetch(`/api/approve-connection/${id}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: action })
-    });
-
-    const result = await response.json();
-
-    if (result.success) {
-      alert(action === 'approve' ? '✅ 已同意连接' : '❌ 已拒绝连接');
-      openPendingModal(); // 刷新列表
-      loadStudents(); // 刷新学员列表
-      checkPendingApprovals(); // 更新徽章
-    } else {
-      alert('操作失败: ' + result.error);
-    }
-  } catch (error) {
-    alert('操作失败: ' + error.message);
-  }
 }
 
 // 打开添加设备模态框
@@ -524,10 +413,36 @@ function viewDetails(studentId) {
   alert(`查看学员详情: ${studentId}\n（功能开发中）`);
 }
 
+// 远程桌面
+async function openRemoteDesktop(studentId) {
+  try {
+    const response = await fetch('/api/vnc/start', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ student_id: studentId })
+    });
+    const result = await response.json();
+    
+    if (result.success) {
+      document.getElementById('vncStudentName').textContent = studentId;
+      document.getElementById('vncFrame').src = result.url;
+      document.getElementById('vncModal').style.display = 'block';
+    } else {
+      alert('启动远程桌面失败: ' + (result.error || '未知错误'));
+    }
+  } catch (error) {
+    alert('连接失败: ' + error.message + '\n\n请确保目标机器已开启 VNC');
+  }
+}
+
+function closeVncModal() {
+  document.getElementById('vncModal').style.display = 'none';
+  document.getElementById('vncFrame').src = 'about:blank';
+  // 可选：停止 VNC 代理
+}
+
 // 自动刷新
 setInterval(loadStudents, 5000);
-setInterval(checkPendingApprovals, 5000);
 
 // 初始加载
 loadStudents();
-checkPendingApprovals();

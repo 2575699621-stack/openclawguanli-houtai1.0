@@ -64,7 +64,7 @@
 
     .students-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
       gap: 15px;
     }
 
@@ -86,6 +86,35 @@
       justify-content: space-between;
       align-items: center;
       margin-bottom: 15px;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-icon {
+      width: 28px;
+      height: 28px;
+      border: none;
+      background: #f3f4f6;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s;
+      padding: 0;
+    }
+
+    .btn-icon:hover {
+      background: #e5e7eb;
+    }
+
+    .btn-icon-danger:hover {
+      background: #fee2e2;
     }
 
     .student-id {
@@ -117,22 +146,23 @@
       line-height: 1.8;
     }
 
-    .student-info div {
+    .student-info > div:not(.info-section) {
       display: flex;
       justify-content: space-between;
+      align-items: baseline;
       padding: 4px 0;
     }
 
-    .student-info div span:first-child {
+    .student-info > div:not(.info-section) > span:first-child {
       color: #6b7280;
       font-weight: 500;
-      min-width: 100px;
+      min-width: 80px;
+      flex-shrink: 0;
     }
 
-    .student-info div span:last-child {
+    .student-info > div:not(.info-section) > span:last-child {
       color: #111827;
       text-align: right;
-      flex: 1;
       word-break: break-all;
     }
 
@@ -142,7 +172,8 @@
       border-top: 1px solid #e5e7eb;
     }
 
-    .info-section-title {
+    .info-section .info-section-title {
+      display: block;
       font-size: 12px;
       font-weight: 600;
       color: #667eea;
@@ -151,19 +182,49 @@
       letter-spacing: 0.5px;
     }
 
+    .info-section > div:not(.info-section-title) {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 4px 0;
+    }
+
+    .info-section > div > span:first-child {
+      color: #6b7280;
+      font-weight: 500;
+      min-width: 80px;
+      flex-shrink: 0;
+    }
+
+    .info-section > div > span:last-child {
+      color: #111827;
+      text-align: right;
+      word-break: break-all;
+    }
+
     .student-actions {
       margin-top: 15px;
       display: flex;
-      gap: 10px;
+      gap: 8px;
+      flex-wrap: nowrap;
+    }
+
+    .student-actions .btn {
+      flex: 1;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .btn {
-      padding: 8px 16px;
+      padding: 8px 12px;
       border: none;
       border-radius: 6px;
       cursor: pointer;
-      font-size: 14px;
+      font-size: 13px;
       transition: all 0.2s;
+      white-space: nowrap;
     }
 
     .btn-primary {
@@ -263,10 +324,6 @@
       <div style="display: flex; justify-content: space-between; align-items: center;">
         <h1>🦞 OpenClaw 管理端</h1>
         <div style="display: flex; gap: 10px;">
-          <button class="btn btn-secondary" onclick="openPendingModal()" style="width: auto; padding: 10px 20px; position: relative;">
-            🔔 待审批
-            <span id="pendingBadge" style="display: none; position: absolute; top: -5px; right: -5px; background: #ef4444; color: white; border-radius: 50%; width: 20px; height: 20px; font-size: 12px; line-height: 20px;">0</span>
-          </button>
           <button class="btn btn-primary" onclick="openAddDeviceModal()" style="width: auto; padding: 10px 20px;">
             ➕ 添加设备
           </button>
@@ -667,7 +724,37 @@
       0%, 60%, 100% { transform: translateY(0); }
       30% { transform: translateY(-10px); }
     }
+
+    /* 远程桌面模态框 */
+    #vncModal .modal-content {
+      max-width: 95vw;
+      width: 95vw;
+      height: 90vh;
+      display: flex;
+      flex-direction: column;
+    }
+    #vncModal .modal-header {
+      flex-shrink: 0;
+    }
+    #vncFrame {
+      flex: 1;
+      width: 100%;
+      border: none;
+      border-radius: 8px;
+      background: #000;
+    }
   </style>
+
+  <!-- 远程桌面模态框 -->
+  <div id="vncModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>🖥️ 远程桌面 - <span id="vncStudentName"></span></h2>
+        <span class="close" onclick="closeVncModal()">&times;</span>
+      </div>
+      <iframe id="vncFrame" src="about:blank"></iframe>
+    </div>
+  </div>
 
   <script src="app.js"></script>
 </body>
